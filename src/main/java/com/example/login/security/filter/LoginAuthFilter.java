@@ -1,6 +1,7 @@
 package com.example.login.security.filter;
 
 
+import com.example.login.security.config.JwtUtils;
 import com.example.login.security.dto.LoginRequest;
 import com.fasterxml.jackson.databind.ObjectMapper;
 import jakarta.servlet.FilterChain;
@@ -14,7 +15,7 @@ import org.springframework.security.core.AuthenticationException;
 import org.springframework.security.core.context.SecurityContextHolder;
 import org.springframework.security.web.authentication.AbstractAuthenticationProcessingFilter;
 import org.springframework.security.web.util.matcher.AntPathRequestMatcher;
-import org.springframework.security.web.util.matcher.RequestMatcher;
+
 
 import java.io.IOException;
 
@@ -22,9 +23,11 @@ import java.io.IOException;
 public class LoginAuthFilter extends AbstractAuthenticationProcessingFilter {
 
     private final ObjectMapper objectMapper = new ObjectMapper();
+    private final JwtUtils jwtUtils;
 
-    public LoginAuthFilter(AuthenticationManager authenticationManager) {
+    public LoginAuthFilter(AuthenticationManager authenticationManager, JwtUtils jwtUtils) {
         super(new AntPathRequestMatcher("/auth/signin", "POST"));
+        this.jwtUtils = jwtUtils;
         this.setAuthenticationManager(authenticationManager);
     }
 
@@ -52,13 +55,19 @@ public class LoginAuthFilter extends AbstractAuthenticationProcessingFilter {
         System.out.println("   인증된 사용자: " + authResult.getName());
         System.out.println("   권한: " + authResult.getAuthorities());
 
+        String jwt = jwtUtils.generateJwtToken(authResult);
         SecurityContextHolder.getContext().setAuthentication(authResult);
 
         response.setStatus(HttpServletResponse.SC_OK);
         response.setContentType("application/json;charset=UTF-8");
-        response.getWriter().write(objectMapper.writeValueAsString(
-                new LoginResponse(true, "로그인 성공", authResult.getName())
-        ));
+        response.addHeader("Authorization", "Bearer " + jwt);
+        LoginResponse loginResponse = new LoginResponse(
+                true,
+                "로그인 성공",
+                authResult.getName(),
+                jwt
+        );
+        response.getWriter().write(objectMapper.writeValueAsString(loginResponse));
     }
 
     @Override
@@ -66,9 +75,17 @@ public class LoginAuthFilter extends AbstractAuthenticationProcessingFilter {
 
         response.setStatus(HttpServletResponse.SC_UNAUTHORIZED);
         response.setContentType("application/json;charset=UTF-8");
-        response.getWriter().write(objectMapper.writeValueAsString(
-                new LoginResponse(false, "로그인 실패: " + failed.getMessage(), null)
-        ));
+        LoginResponse loginResponse = new LoginResponse(
+                false,
+                "로그인 실패: " + failed.getMessage(),
+                null,
+                null
+        );
     }
-    private record LoginResponse(boolean success, String message, String username) {}
+    private record LoginResponse(
+            boolean success,
+            String message,
+            String username,
+            String token
+    ) {}
 }
