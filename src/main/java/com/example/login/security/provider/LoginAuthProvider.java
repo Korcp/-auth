@@ -42,7 +42,7 @@ public class LoginAuthProvider implements AuthenticationProvider {
                 new UsernamePasswordAuthenticationToken(
                         userDetails,           // principal
                         null,                  // credentials (보안을 위해 null)
-                        userDetails.getAuthorities()  // 권한
+                        userDetails.getAuthorities()
                 );
 
         return authenticatedToken;

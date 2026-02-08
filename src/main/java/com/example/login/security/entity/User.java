@@ -27,14 +27,22 @@ public class User {
     @Column(name = "name")
     private String name;
 
+    @Enumerated(EnumType.STRING)
+    @Column(name = "role", nullable = false)
+    private Role role;
+
+    public User(String loginID, String password, String name, Role role) {
+        this.loginID = loginID;
+        this.password = password;
+        this.name = name;
+        this.role = role;
+    }
+
+
     public User(String loginID, String password, String name) {
         this.loginID = loginID;
         this.password = password;
         this.name = name;
-    }
-
-    public User(LoginRequest loginRequest) {
-        this.loginID = loginRequest.loginID();
-        this.password = loginRequest.password();
+        this.role = Role.ROLE_NORMAL;
     }
 }
